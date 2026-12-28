@@ -1,586 +1,1377 @@
-# Python Iteration - Essential notes by Renato Lins
+# Python Iteration
 
-Iteration in Python is a crucial topic for programming in the language. Here, we'll delve into key insights regarding Python iterables along with their associated structures and practices. Our exploration will focus on understanding the core Python iteration mechanisms in a straightforward yet thoughtful manner.
+*Essential notes by Renato Lins*
+
+Iteration is a crucial topic for programming in Python. Lists, strings, dictionaries, files, and even simple counters are all handled with the same `for` loop, and Python gives you elegant tools to build on top of it: `enumerate()`, `zip()`, comprehensions, generators, and more. This guide explores the core iteration mechanisms in a straightforward yet thoughtful manner, including what makes a loop fast or slow.
+
+> [!NOTE]
+> **How to read this guide:** the sections build on each other, so reading them in order works best. Every snippet runs on its own in Python 3.12 or newer. The ones that use NumPy need `pip install numpy`. Programming in JavaScript too? See the [JavaScript version of this guide](https://github.com/renatolinsdigital/javascript-iteration).
 
 ## Table of Contents
 
-- [1. Intro to Iterables, Lists and Arrays](#1-intro-to-iterables-lists-and-arrays)
-- [2. Iterating Through Lists](#2-iterating-through-lists)
-- [3. Iterating Through Arrays](#3-iterating-through-arrays)
-- [4. Tuples Overview: A Structure Commonly Associated with Iterables](#4-tuples-overview-a-structure-commonly-associated-with-iterables)
-- [5. Understanding enumerate() Better](#5-understanding-enumerate-better)
-- [6. Understanding range() Better](#6-understanding-range-better)
-- [7. Comparing Lists and Strings](#7-comparing-lists-and-strings)
-- [8. Understanding List Comprehensions](#8-understanding-list-comprehensions)
-- [9. Iterators and generators](#9-iterators-and-generators)
-- [10. Adopting a Functional Approach with Common Iterable Methods](#10-adopting-a-functional-approach-with-common-iterable-methods)
-- [Summary](#summary)
+**Part 1 - Looping Through Data**
+
+1. [Intro to Iterables, Lists and Arrays](#1-intro-to-iterables-lists-and-arrays)
+2. [Iterating Through Lists](#2-iterating-through-lists)
+3. [Controlling the Loop: `break`, `continue`, and `else`](#3-controlling-the-loop-break-continue-and-else)
+4. [Iterating Through Arrays](#4-iterating-through-arrays)
+5. [Tuples and Unpacking](#5-tuples-and-unpacking)
+6. [Understanding enumerate() Better](#6-understanding-enumerate-better)
+7. [Looping in Parallel with zip()](#7-looping-in-parallel-with-zip)
+8. [Understanding range() Better](#8-understanding-range-better)
+9. [Iterating Through Dictionaries and Sets](#9-iterating-through-dictionaries-and-sets)
+10. [Comparing Lists and Strings](#10-comparing-lists-and-strings)
+
+**Part 2 - Building and Transforming**
+
+11. [Understanding Comprehensions](#11-understanding-comprehensions)
+12. [Iterators and Generators](#12-iterators-and-generators)
+13. [Adopting a Functional Approach](#13-adopting-a-functional-approach)
+14. [Useful Tools from itertools](#14-useful-tools-from-itertools)
+
+**Part 3 - Writing Good Loops**
+
+15. [Efficiency in Loops](#15-efficiency-in-loops)
+16. [Common Mistakes](#16-common-mistakes)
+17. [Choosing the Right Tool](#17-choosing-the-right-tool)
+
+**Wrapping Up**
+
+18. [Exercises and Answers](#18-exercises-and-answers)
+19. [Summary](#19-summary)
 
 ---
 
-### 1. Intro to Iterables, Lists and Arrays
+## 1. Intro to Iterables, Lists and Arrays
 
-__Iterables:__
+**Iterables** are objects that can hand out their elements one at a time, which means you can use them in a `for` loop. Lists, tuples, strings, dictionaries, sets, files, and generators are all iterables.
 
-Python iterables are objects that can be iterated over, meaning they can be used in a loop to access their elements one by one. Iterables can be lists, tuples, dictionaries, sets, strings, and more. They allow you to perform operations like iteration, slicing, and looping, making it easier to work with collections of data in Python. While iterables represent a general concept of objects that can be iterated over, specific data structures like lists, arrays (especially those managed with libraries like NumPy), and iterators have their own implementations that can be utilized for different purposes as we will see next.
+Some iterables are also **sequences**: they have a fixed order, a length, and positions, so they support indexing (`items[0]`) and slicing (`items[1:3]`). Lists, tuples, strings, and ranges are sequences. Sets, dictionaries, and generators are not.
 
-__Lists:__
-
-In Python, a structure like `[1, 2, 3, 4]` is typically referred as a list. A list is a built-in data structure in Python that can hold heterogeneous elements and is mutable, meaning you can modify its contents after creation. Lists are defined using square brackets `[]`:
-
-```python
-my_list = [1, 2, 3, 4]  # This is a list
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart TD
+    accTitle: Families of iterables in Python
+    accDescr: Iterables are divided into sequences, such as list, tuple, str, and range, collections without positions, such as dict and set, and iterators, such as generators and files, which can only be used once.
+    A["Iterables<br/>work with for"] --> B["Sequences<br/>have positions"]
+    A --> C["Collections<br/>no positions"]
+    A --> D["Iterators<br/>used only once"]
+    B --> B1["list, tuple,<br/>str, range"]
+    C --> C1["dict, set"]
+    D --> D1["generators,<br/>files, zip"]
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class B1,C1,D1 key
 ```
 
-__Arrays:__
+**Lists** are the most common sequence. A structure like `[1, 2, 3, 4]` is a list: it's built into Python, it can hold elements of different types, and it's **mutable**, meaning you can change it after creating it:
 
-Arrays in Python are not built-in like lists. To work with arrays, we typically use libraries like NumPy. NumPy arrays are homogeneous (they can only contain elements of the same type) and are often used for numerical computations due to their efficiency.
+```python
+my_list = [1, "two", 3.0]
+my_list.append(4)   # Adds an element at the end
+my_list[0] = 10     # Replaces an element
+
+print(my_list)      # Output: [10, 'two', 3.0, 4]
+print(my_list[-1])  # Output: 4
+print(my_list[1:3]) # Output: ['two', 3.0]
+```
+
+**Arrays** store elements of a **single type** in a compact block of memory. Python has a basic `array` module, but in practice most people use the NumPy library, whose arrays are much faster than lists for numerical work:
 
 ```python
 import numpy as np
 
-my_array = np.array([1, 2, 3, 4])  # This is a NumPy array
+my_array = np.array([1, 2, 3, 4])
+print(my_array)       # Output: [1 2 3 4]
+print(my_array.dtype) # Output: int64
 ```
 
-NOTE: In Python, lists are ordered sequences of elements, defined using square brackets `[]`. Elements in a list can be modified, added, or removed after creation. Collections, on the other hand, refer to a broader category of data structures in Python, which includes sets, dictionaries, tuples, and arrays such as NumPy arrays. Unlike lists, collections can have different characteristics and properties depending on the specific type. For instance, sets have unique elements, dictionaries have key-value pairs, tuples are immutable, and NumPy arrays provide efficient numerical operations and multidimensional data storage.
+Use lists by default, and NumPy arrays when you do math on a lot of numbers.
 
 ---
 
-### 2. Iterating Through Lists
+## 2. Iterating Through Lists
 
-Iterating over a list means accessing each element in the list one by one. Here are a few common ways to iterate over a list in Python:
+Iterating over a list means visiting its elements one by one. There are several ways to do it, and the first one covers most cases.
 
-__Using a for loop__: A for loop repeats a block of code for each item in a sequence.
+**Using a for loop:** the loop variable receives each element directly, with no counter to manage.
 
 ```python
-my_list = [1, 2, 3, 4, 5]
-for element in my_list:
+fruits = ["apple", "banana", "cherry"]
+
+for fruit in fruits:
+    print(fruit)
+# Output:
+# apple
+# banana
+# cherry
+```
+
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart TD
+    accTitle: How a for loop works
+    accDescr: The loop asks for the next element. While there is one, it is stored in the variable and the body runs. When there are no more elements, the loop ends.
+    A(["for fruit in fruits"]) --> B{"Is there a<br/>next element?"}
+    B -->|"yes"| C["Store it<br/>in fruit"]
+    C --> D["Run the body"]
+    D --> B
+    B -->|"no"| E(["Loop ends"])
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class B key
+```
+
+**Using enumerate():** when you need the position and the value, `enumerate()` gives you both ([section 6](#6-understanding-enumerate-better) has the details).
+
+```python
+fruits = ["apple", "banana"]
+
+for index, fruit in enumerate(fruits):
+    print(f"Index {index}: {fruit}")
+# Output:
+# Index 0: apple
+# Index 1: banana
+```
+
+**Using a list comprehension:** when the goal is to build a new list, a comprehension does it in one line ([section 11](#11-understanding-comprehensions)).
+
+```python
+numbers = [1, 2, 3, 4, 5]
+squares = [number ** 2 for number in numbers]
+
+print(squares)  # Output: [1, 4, 9, 16, 25]
+```
+
+**Using range():** `range(len(...))` generates the positions, and you read each element by index. You'll see it often in code by people coming from other languages, but `enumerate()` is usually clearer. It's still useful when you need to replace elements in the same list:
+
+```python
+prices = [10, 20, 30]
+
+for index in range(len(prices)):
+    prices[index] = prices[index] * 2
+
+print(prices)  # Output: [20, 40, 60]
+```
+
+**Using a while loop:** a `while` loop repeats as long as a condition is true. It isn't the natural choice for visiting a list. Use it when you don't know in advance how many rounds you need:
+
+```python
+# How many times can 100 be halved until it reaches 1?
+number = 100
+steps = 0
+
+while number > 1:
+    number = number // 2  # 50, 25, 12, 6, 3, 1
+    steps += 1            # Without progress, the loop would never end
+
+print(steps)  # Output: 6
+```
+
+**Checking if a value exists:** you don't need to write a loop for this. The `in` operator does the search for you:
+
+```python
+fruits = ["apple", "banana", "cherry"]
+
+print("banana" in fruits)    # Output: True
+print("grape" not in fruits) # Output: True
+```
+
+---
+
+## 3. Controlling the Loop: `break`, `continue`, and `else`
+
+`continue` skips the rest of the current round, and `break` ends the whole loop:
+
+```python
+readings = [4, -1, 7, 0, 9]
+
+for reading in readings:
+    if reading < 0:
+        continue  # Invalid reading: skip it
+    if reading == 0:
+        break     # 0 means "end of data": stop
+    print(reading)
+# Output:
+# 4
+# 7
+```
+
+Python loops can also have an `else` block. It runs only if the loop finished **without** reaching a `break`. Think of it as "no break". It's handy for searches, because it covers the "not found" case:
+
+```python
+def find_user(users, name):
+    for user in users:
+        if user == name:
+            print(f"Found {name}")
+            break
+    else:
+        print(f"{name} is not on the list")
+
+
+find_user(["Ana", "Leo"], "Leo")  # Output: Found Leo
+find_user(["Ana", "Leo"], "Mia")  # Output: Mia is not on the list
+```
+
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart TD
+    accTitle: How for and else work together
+    accDescr: While there are elements, the body runs. If the body reaches a break, the loop ends and else is skipped. If the elements run out, the else block runs.
+    A{"Next element?"} -->|"yes"| B["Run the body"]
+    B --> C{"break?"}
+    C -->|"no"| A
+    C -->|"yes"| D(["Skip else"])
+    A -->|"no more"| E(["Run else"])
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class D,E key
+```
+
+---
+
+## 4. Iterating Through Arrays
+
+NumPy arrays work with the same `for` loop as lists. With a two-dimensional array, the loop gives you one **row** at a time:
+
+```python
+import numpy as np
+
+grid = np.array([[1, 2], [3, 4]])
+
+for row in grid:
+    print(row)
+# Output:
+# [1 2]
+# [3 4]
+
+# .flat visits every element, whatever the number of dimensions
+for element in grid.flat:
     print(element)
-# Output: 1 2 3 4 5
+# Output:
+# 1
+# 2
+# 3
+# 4
 ```
 
-This loop will print each element of the list on a separate line.
-
-__Using list comprehension__: List comprehensions provide a concise way to iterate over a list and perform operations on its elements.
-
-```python
-my_list = [1, 2, 3, 4, 5]
-squared_numbers = [num ** 2 for num in my_list]
-print(squared_numbers)  # Output: [1, 4, 9, 16, 25]
-```
-
-This example squares each element in the list and creates a new list containing the squared numbers.
-
-__Using enumerate()__: If you need to access both the index and the value of each element in the list, you can use the enumerate function.
-
-```python
-my_list = ['a', 'b', 'c']
-for index, value in enumerate(my_list):
-    print(f'Index {index}: {value}')  # Output: Index 0: a, Index 1: b, Index 2: c
-```
-
-This loop will print the index and value of each element in the list.
-
-__Using range__: The range function in Python generates a sequence of numbers based on the parameters you provide. 
-
-```python
-my_list = [1, 2, 3, 4, 5]
-for index in range(len(my_list)):
-    print(my_list[index])
-# Output: 1, 2, 3, 4, 5
-```
-
-In this example, the range function generates a sequence of integers starting from 0 up to the length of `my_list` minus 1. During each iteration of the loop, it accesses and prints the element of `my_list` that corresponds to the current `index` in the sequence generated by range.
-
-__Using while loop__: While loops can also be used to iterate over a list, although they are less commonly used for this purpose.
-
-```python
-my_list = [1, 2, 3, 4, 5]
-index = 0
-while index < len(my_list):
-    print(my_list[index])
-    index += 1  
-# Output: 1, 2, 3, 4, 5
-```
-
-This loop also iterates over the list using an index variable and continues until the end of the list is reached.
-
-These are just a few examples of how you can iterate over lists in Python. Depending on your specific needs and the complexity of the operations you want to perform, you can choose different methods.
-
-Note: While looping through lists, you may want to utilize list methods to modify lists, such as `.append()` for adding new elements, `.remove()` for removing elements, and `.pop()` for both removing and returning elements from a specific index. These operations are typically performed in scenarios where a functional or immutable approach for data manipulation is not necessary. Moreover, it is common practice to iterate through any iterable using the `in` keyword to check if an element exists within the iterable. For example, you can use the `if element in iterable:` syntax to perform verifications based on the presence of elements in the iterable.
-
----
-
-### 3. Iterating Through Arrays
-
-To iterate over arrays in Python, particularly using the NumPy library, you can employ similar methods as iterating over lists. However, NumPy arrays have some distinct features and functions that can make iteration more efficient and versatile. Here are a few ways to iterate over NumPy arrays:
-
-__Using a for loop__: You can use a for loop to iterate over each element in a NumPy array.
+**But the point of NumPy is not to loop at all.** Its operations are **vectorized**: you write them for the whole array, and the loop runs inside NumPy in compiled code, which is far faster than a Python loop:
 
 ```python
 import numpy as np
 
-my_array = np.array([1, 2, 3, 4, 5])
-for element in my_array:
-    print(element)
-# Output: 1 2 3 4 5
-```
-This loop will print each element of the NumPy array on a separate line.
+prices = np.array([10, 20, 30, 40])
 
-__Using nditer()__: NumPy provides the `nditer()` function, which is an efficient way to iterate over elements in a NumPy array, especially for multidimensional arrays.
-
-```python
-import numpy as np
-
-my_array = np.array([[1, 2], [3, 4]])
-for element in np.nditer(my_array):
-    print(element)  
-# Output: 1 2 3 4
+print(prices * 2)          # Output: [20 40 60 80]
+print(prices.sum())        # Output: 100
+print(prices[prices > 15]) # Output: [20 30 40]
 ```
 
-This loop will iterate over each element in the NumPy array my_array, even if it's a multidimensional array.
-
-__Using vectorized operations__: NumPy arrays support vectorized operations, which allow you to perform operations on entire arrays without explicit iteration.
-
-```python
-import numpy as np
-
-my_array = np.array([1, 2, 3, 4, 5])
-squared_array = my_array ** 2
-print(squared_array)  # Output: [ 1  4  9 16 25]
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart LR
+    accTitle: Python loop compared with a vectorized operation
+    accDescr: In a Python loop, Python handles every element one at a time. In a vectorized operation, Python makes a single call and NumPy processes the whole array in compiled code.
+    subgraph LOOP["Python loop"]
+        direction TB
+        A1["Take one<br/>element"] --> A2["Python<br/>multiplies it"]
+        A2 --> A3{"More?"}
+        A3 -->|"yes"| A1
+        A3 -->|"no"| A4(["Done"])
+    end
+    subgraph VECTOR["prices * 2"]
+        direction TB
+        B1["One call<br/>from Python"] --> B2["Compiled loop<br/>inside NumPy"]
+        B2 --> B3(["Done"])
+    end
+    LOOP ~~~ VECTOR
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class A2,B2 key
 ```
 
-This example squares each element in the NumPy array and creates a new NumPy array containing the squared numbers, demonstrating vectorized computation without explicit iteration.
+Adding up one million numbers shows the difference:
+
+| Technique | Time |
+|---|---|
+| `array.sum()` (vectorized) | 0.2 ms |
+| `for` loop over a list | 28 ms |
+| `for` loop over a NumPy array | 63 ms |
+| `for` loop with `np.nditer()` | 872 ms |
+
+Notice that looping over a NumPy array in Python is **slower** than looping over a list, because each element has to be converted into a Python object. You may also find `np.nditer()` recommended as an efficient way to loop. It's meant for advanced cases, such as controlling the order in which several arrays are visited, and it's the slowest option for a simple loop.
 
 ---
 
-### 4. Tuples Overview: A Structure Commonly Associated with Iterables
+## 5. Tuples and Unpacking
 
-Before understanding the next topics, it's beneficial to grasp the concept of tuples in Python. Tuples in Python are immutable sequences, similar to lists, but with the key difference that tuples cannot be modified once they are created. They are defined using parentheses `( )` or by simply separating elements with commas. Tuples can hold heterogeneous elements and are often used to group related data together. While tuples cannot be altered, they offer efficient memory usage and can be accessed quickly. In order to make it clear:
-
-```python
-# Defining a tuple
-my_tuple = (1, 'apple', True, 3.14)
-
-# Accessing elements of the tuple
-print(my_tuple[0])  # Output: 1
-print(my_tuple[1])  # Output: 'apple'
-
-# Trying to modify a tuple (will raise an error)
-# my_tuple[0] = 2  # TypeError: 'tuple' object does not support item assignment
-```
-
-In Python, dictionaries are typically used to store key-value pairs. However, if you're looking for an example of a tuple in a key/pair format, you can create a tuple where each element is itself a tuple representing a key-value pair. Here's an example:
+Tuples are sequences like lists, with one key difference: they're **immutable**, so they can't be changed after they're created. They're a good way to keep related values together:
 
 ```python
-# Tuple containing key/value pairs
-my_tuple = (
-    ('name', 'John'),
-    ('age', 30),
-    ('city', 'New York')
-)
+product = ("apple", 1.5, True)
 
-# Accessing elements of the tuple
-print(my_tuple[0])  # Output: ('name', 'John')
-print(my_tuple[1])  # Output: ('age', 30)
+print(product[0])    # Output: apple
+print(len(product))  # Output: 3
 
-# Iterating over the tuple
-for key, value in my_tuple:
-    print(f"Key: {key}, Value: {value}")
-"""
-Output:
-Key: name, Value: John
-Key: age, Value: 30
-Key: city, Value: New York
-"""
+# product[0] = "pear"
+# TypeError: 'tuple' object does not support item assignment
 ```
 
-In this example, `my_tuple` contains tuples where each tuple represents a key-value pair. You can access elements of the tuple using indexing or iterate over the tuple to access each key and value separately.
+What creates a tuple is the comma, not the parentheses. That's why a tuple with a single element needs a trailing comma: `("apple",)` is a tuple, and `("apple")` is just a string.
+
+**Unpacking** assigns each element to its own variable. It's what makes loops over pairs so readable:
+
+```python
+name, price, in_stock = ("apple", 1.5, True)
+print(name, price)  # Output: apple 1.5
+
+people = [("Ana", 30), ("Leo", 25)]
+
+for name, age in people:
+    print(f"{name} is {age} years old")
+# Output:
+# Ana is 30 years old
+# Leo is 25 years old
+```
+
+Use `*` to collect the remaining elements into a list, and `_` for the values you don't need:
+
+```python
+first, *others = [1, 2, 3, 4]
+print(first, others)  # Output: 1 [2, 3, 4]
+
+name, _, city = ("Ana", 30, "Recife")
+print(name, city)     # Output: Ana Recife
+```
+
+Tuples matter for iteration because `enumerate()`, `zip()`, and `dict.items()`, which come next, all hand out tuples.
 
 ---
 
-### 5. Understanding enumerate() Better
+## 6. Understanding enumerate() Better
 
-In Python, the enumerate function doesn't produce a list. Instead, it returns an enumerate object, which is an iterator that generates tuples containing an index and the corresponding value from the iterable that you pass to it. The `enumerate()` is commonly used to iterate over a sequence (such as a list, tuple, or string) while also tracking the index of each element. It provides a way to access both the index and the corresponding value of each item in the sequence during iteration. Here's a more detailed explanation:
-
-* Syntax: The basic syntax of the enumerate function is: `enumerate(sequence, start=0)`
-
-sequence: The iterable (list, tuple, string, etc.) you want to iterate over.
-start: (Optional) The starting index for enumeration. By default, it starts at index 0.
-
-* Usage: When you use enumerate in a for loop, it returns a tuple containing the index and the value of each item in the sequence. You can unpack this tuple into separate variables (usually index and value) to access both the index and the value during each iteration.
+`enumerate()` tracks the position while you loop. It doesn't create a list. It returns an **iterator** that produces `(index, value)` tuples as you ask for them:
 
 ```python
-my_list = ['apple', 'banana', 'cherry']
-for index, value in enumerate(my_list):
-    print(f"Index: {index}, Value: {value}")  
-"""
-Output: 
-Index: 0, Value: apple
-Index: 1, Value: banana
-Index: 2, Value: cherry
-"""
+fruits = ["apple", "banana", "cherry"]
+
+print(list(enumerate(fruits)))
+# Output: [(0, 'apple'), (1, 'banana'), (2, 'cherry')]
+
+for index, fruit in enumerate(fruits):
+    print(index, fruit)
+# Output:
+# 0 apple
+# 1 banana
+# 2 cherry
 ```
 
-* Starting Index: You can specify the starting index for enumeration using the start parameter. This is useful when you want the index to begin at a specific value other than 0.
+The syntax is `enumerate(iterable, start=0)`. Change `start` when counting from 0 isn't what people expect, as in a numbered list:
 
 ```python
-my_list = ['apple', 'banana', 'cherry']
-for index, value in enumerate(my_list, start=1):
-    print(f"Index: {index}, Value: {value}")
-"""
-Output: 
-Index: 1, Value: apple
-Index: 2, Value: banana
-Index: 3, Value: cherry
-"""
+fruits = ["apple", "banana", "cherry"]
+
+for position, fruit in enumerate(fruits, start=1):
+    print(f"{position}. {fruit}")
+# Output:
+# 1. apple
+# 2. banana
+# 3. cherry
 ```
 
-* Use Cases: The `enumerate` function is commonly used when you need to iterate over a sequence and also keep track of the index for each item. It's particularly useful in situations where you want to access both the index and the value simultaneously, such as when processing lists, generating numbered lists, or creating dictionaries with index-based keys.
+Note that `start` only changes the number. The loop still begins with the first element.
 
 ---
 
-### 6. Understanding range() Better
+## 7. Looping in Parallel with zip()
 
-In Python, the `range()` function returns a range object, which is an iterable sequence of numbers. This design choice makes range more memory-efficient compared to creating a list of numbers with the same range, especially for large ranges or when memory optimization is crucial. The general syntax of the range function is: `range(start, stop, step)`. where:
-
-* start (optional): The starting value of the range (default is 0).
-* stop: The end value of the range (not inclusive).
-* step (optional): The increment or step between numbers in the range (default is 1).
-
-When you use a for loop with range, Python internally iterates over the range object and generates numbers on-the-fly, avoiding the need to create and store a list of all numbers beforehand. For example:
+`zip()` walks through two or more iterables at the same time and groups their elements into tuples:
 
 ```python
-for num in range(1, 6):
-    print(num)
+names = ["Ana", "Leo", "Mia"]
+scores = [9, 7, 8]
+
+for name, score in zip(names, scores):
+    print(f"{name}: {score}")
+# Output:
+# Ana: 9
+# Leo: 7
+# Mia: 8
+
+# It's also the easiest way to build a dictionary from two lists
+print(dict(zip(names, scores)))  # Output: {'Ana': 9, 'Leo': 7, 'Mia': 8}
 ```
 
-We can create a list explicitly using `list(range(...))`. To do this, we use the range function to generate a sequence of numbers and then pass that sequence as an argument to the list constructor.
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart LR
+    accTitle: How zip pairs elements
+    accDescr: The names Ana, Leo, Mia and the scores 9, 7, 8 go into zip, which produces the pairs Ana 9, Leo 7, and Mia 8.
+    A["names<br/>Ana, Leo, Mia"] --> C["zip()"]
+    B["scores<br/>9, 7, 8"] --> C
+    C --> D["(Ana, 9)"]
+    C --> E["(Leo, 7)"]
+    C --> F["(Mia, 8)"]
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class D,E,F key
+```
+
+> [!WARNING]
+> `zip()` stops at the **shortest** iterable and silently drops the rest. If the lists should always have the same length, pass `strict=True` to get an error when they don't.
 
 ```python
-my_list = list(range(1, 6))  # Generates a list of numbers from 1 to 5
-print(my_list)  # Output: [1, 2, 3, 4, 5]
+print(list(zip([1, 2, 3], ["a", "b"])))  # Output: [(1, 'a'), (2, 'b')]
+
+try:
+    list(zip([1, 2, 3], ["a", "b"], strict=True))
+except ValueError as error:
+    print(error)  # Output: zip() argument 2 is shorter than argument 1
 ```
-
-Another example:
-
-```python
-# Create a list of multiples of 3 from 0 to 15 using range and list
-multiples_of_three = list(range(0, 16, 3))
-print(multiples_of_three)  # Output: [0, 3, 6, 9, 12, 15]
-```
-
-Explicitly creating a list using `list(range(...))` is useful when you specifically need a list of numbers generated by range, rather than just iterating over the numbers. It can also be used to quickly create lists with specific patterns of numbers, such as multiples, arithmetic progressions, etc.
-
-__Performance considerations while using range()__: 
-
-Using range directly in a loop or comprehension is generally more memory-efficient than creating a list explicitly using `list(range(...))`, especially for large ranges. When you create a list explicitly, it consumes memory to store the entire list of numbers, which can lead to increased memory usage. On the other hand, when you use range directly in a loop or comprehension, numbers are generated on-the-fly, reducing memory overhead. 
-
-In Python 3.x, range returns a range object, which is more memory-efficient than a list, as it doesn't pre-compute and store all numbers in memory. This makes using range directly in loops or comprehensions preferable for memory efficiency. However, it's important to note that in Python 2.x, range returns a list instead of a range object. Another thing worth mentioning is that `enumerate()` incurs a slightly higher overhead compared to simple iteration because it involves creating tuples for each index-value pair. The `range` function, on the other hand, is generally more memory-efficient and faster than creating a list of numbers with the same range because it generates numbers dynamically when needed.
 
 ---
 
-### 7. Comparing Lists and Strings
+## 8. Understanding range() Better
 
-In Python, strings and lists are both iterable objects, meaning you can loop through them using a for loop or other iteration techniques. However, strings and lists are distinct data types with different properties and behaviors, so it's important to understand their differences even though they can be iterated over in similar ways. Here are some key differences between strings and lists in Python:
+`range()` represents a sequence of numbers. The general form is `range(start, stop, step)`:
 
-* Mutability: Strings are immutable, meaning you cannot change the characters of a string once it's created. Any operation that appears to modify a string actually creates a new string object. Lists are mutable, allowing you to modify, add, or remove elements from a list after it's created.
-
-* Data Elements: Strings contain characters, which are Unicode code points representing text. Lists can contain elements of any data type, including integers, strings, floats, other lists, etc.
-
-* Slicing: Both strings and lists support slicing. String slicing returns a new string containing a portion of the original string. List slicing returns a new list containing a portion of the original list.
-
-* Operations: Strings support string-specific operations such as concatenation `+`, repetition `*`, and methods like `split()` and `join()`. Lists support list-specific operations such as appending (`append()`), extending (`extend()`), inserting (`insert()`), and methods like `pop()` and `remove()`. 
-
-Given the differences mentioned above, it's worth exemplifying some similar operations.
-
-We can do thins like this:
+* `start` (optional): the first number. The default is 0.
+* `stop`: where to stop. This number is **not included**.
+* `step` (optional): the distance between numbers. The default is 1, and it can be negative.
 
 ```python
-my_string = "Hello, World!"
-
-for char in my_string:
-    print(char)
-"""
-Output:
-H
-e
-l
-l
-o
-,
- 
-W
-o
-r
-l
-d
-!
-"""
+print(list(range(5)))         # Output: [0, 1, 2, 3, 4]
+print(list(range(1, 6)))      # Output: [1, 2, 3, 4, 5]
+print(list(range(0, 16, 3)))  # Output: [0, 3, 6, 9, 12, 15]
+print(list(range(5, 0, -1)))  # Output: [5, 4, 3, 2, 1]
 ```
 
-Or like this:
+In a loop, use the range directly. There's no need to turn it into a list first:
 
 ```python
-my_string = "Python"
+total = 0
+for number in range(1, 101):
+    total += number
 
-for index in range(len(my_string)):
-    print(my_string[index])
-"""
-Output:
-P
-y
-t
-h
-o
-n
-"""
+print(total)  # Output: 5050
 ```
 
-Note: While strings can be iterated over like lists, and they share some common operations and behaviors, it's essential to recognize that they are different data types with distinct characteristics. Therefore, it's not accurate to consider strings as a kind of list in Python, but rather as a separate data type optimized for handling text data.
+**Why ranges are efficient:** a range doesn't store its numbers. It only remembers `start`, `stop`, and `step`, and calculates each number when it's needed. That's why a range of a million numbers takes up as little memory as a range of ten:
+
+```python
+import sys
+
+numbers = range(1_000_000)
+
+print(sys.getsizeof(numbers))              # Output: 48
+print(sys.getsizeof(list(numbers)) > 8_000_000)  # Output: True
+
+# It still behaves like a sequence
+print(numbers[500])        # Output: 500
+print(999_999 in numbers)  # Output: True
+```
+
+The range uses 48 bytes, and the list more than 8 million. The `in` check is fast too, because Python calculates the answer instead of searching.
+
+Create a list with `list(range(...))` only when you need a real list, for example to change its elements.
 
 ---
 
-### 8. Understanding List Comprehensions
+## 9. Iterating Through Dictionaries and Sets
 
-List comprehensions in Python provide a concise way to create lists based on existing sequences (such as lists, tuples, or strings) or other iterable objects. They offer a more compact and readable alternative to traditional looping techniques. Here's an explanation of list comprehensions:
+### Dictionaries
 
-1) Syntax: The basic syntax of a list comprehension is:
+A dictionary stores key-value pairs. Looping over it directly gives you the **keys**. Use `.items()` when you need the values too:
 
 ```python
+stock = {"apples": 5, "pears": 0, "plums": 12}
+
+for fruit in stock:
+    print(fruit)
+# Output:
+# apples
+# pears
+# plums
+
+for fruit, quantity in stock.items():
+    print(f"{fruit}: {quantity}")
+# Output:
+# apples: 5
+# pears: 0
+# plums: 12
+
+print(sum(stock.values()))  # Output: 17
+```
+
+Dictionaries keep the order in which the keys were added.
+
+You can't add or remove keys while looping over a dictionary. Loop over a copy of the keys, or build a new dictionary instead:
+
+```python
+stock = {"apples": 5, "pears": 0, "plums": 12}
+
+for fruit in list(stock):  # list() makes a copy of the keys
+    if stock[fruit] == 0:
+        del stock[fruit]
+
+print(stock)  # Output: {'apples': 5, 'plums': 12}
+```
+
+**Counting and grouping** are two very common loops, and the `collections` module makes both shorter:
+
+```python
+from collections import Counter, defaultdict
+
+votes = ["yes", "no", "yes", "yes"]
+print(Counter(votes).most_common(1))  # Output: [('yes', 3)]
+
+# defaultdict(list) creates an empty list the first time a key is used
+groups = defaultdict(list)
+for word in ["apple", "avocado", "banana"]:
+    groups[word[0]].append(word)
+
+print(dict(groups))
+# Output: {'a': ['apple', 'avocado'], 'b': ['banana']}
+```
+
+### Sets
+
+A set stores **unique** values, and checking whether it contains a value is very fast. Sets have no guaranteed order, so use `sorted()` when the order matters:
+
+```python
+tags = {"python", "loops", "python"}
+
+print(len(tags))         # Output: 2
+print("loops" in tags)   # Output: True
+
+for tag in sorted(tags):
+    print(tag)
+# Output:
+# loops
+# python
+
+frontend = {"css", "js"}
+backend = {"sql", "js"}
+print(frontend & backend)          # Output: {'js'}
+print(sorted(frontend | backend))  # Output: ['css', 'js', 'sql']
+```
+
+---
+
+## 10. Comparing Lists and Strings
+
+Strings and lists are both sequences, so you loop over them, index them, and slice them in the same way. They're still different types, made for different jobs:
+
+| | String | List |
+|---|---|---|
+| Contains | Characters | Elements of any type |
+| Can be changed? | No, it's immutable | Yes, it's mutable |
+| Slicing returns | A new string | A new list |
+| Typical methods | `split()`, `join()`, `replace()` | `append()`, `pop()`, `sort()` |
+
+```python
+word = "loop"
+
+for letter in word:
+    print(letter)
+# Output:
+# l
+# o
+# o
+# p
+
+print(word[0], word[-1])  # Output: l p
+print(word[::-1])         # Output: pool
+```
+
+Because strings are immutable, any operation that seems to change one creates a new string. To transform the pieces of a string, split it into a list, work on the list, and join it again:
+
+```python
+title = "python iteration guide"
+
+words = [word.capitalize() for word in title.split()]
+
+print(words)            # Output: ['Python', 'Iteration', 'Guide']
+print(" ".join(words))  # Output: Python Iteration Guide
+```
+
+---
+
+## 11. Understanding Comprehensions
+
+A list comprehension builds a list from any iterable in a single expression. The syntax is:
+
+```text
 new_list = [expression for item in iterable if condition]
 ```
 
-new_list: The new list that will be created based on the comprehension.
-expression: The expression or transformation applied to each item in the iterable.
-item: The variable that represents each element in the iterable during iteration.
-iterable: The existing sequence or iterable object from which elements are taken.
-if condition (optional): An optional condition that filters elements based on a Boolean expression.
+* `expression`: what goes into the new list for each item.
+* `item`: the variable that holds the current element.
+* `iterable`: where the elements come from.
+* `if condition` (optional): keeps only the items that pass the test.
 
-2) Usage Examples: Creating a list of squares using a traditional loop:
+Compare the traditional loop with the comprehension:
 
 ```python
+# Traditional loop
 squares = []
-for i in range(1, 6):
-    squares.append(i ** 2)
+for number in range(1, 7):
+    if number % 2 == 0:
+        squares.append(number ** 2)
+
+# Equivalent comprehension
+same_squares = [number ** 2 for number in range(1, 7) if number % 2 == 0]
+
+print(squares)       # Output: [4, 16, 36]
+print(same_squares)  # Output: [4, 16, 36]
 ```
 
-Equivalent list comprehension:
+The expression comes first in the code, but it runs last:
+
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart LR
+    accTitle: Order of execution of a list comprehension
+    accDescr: The for part takes the numbers 1 to 6, the if part keeps 2, 4, and 6, and the expression turns them into 4, 16, and 36.
+    A["1. for<br/>1 to 6"] --> B["2. if<br/>2, 4, 6"]
+    B --> C["3. expression<br/>4, 16, 36"]
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class C key
+```
+
+**An `if` at the end filters. An `if...else` at the beginning chooses a value:**
 
 ```python
-squares = [i ** 2 for i in range(1, 6)]
+numbers = [1, 2, 3, 4]
+
+print([n for n in numbers if n > 2])                        # Output: [3, 4]
+print(["big" if n > 2 else "small" for n in numbers])
+# Output: ['small', 'small', 'big', 'big']
 ```
 
-Both approaches result in squares being `[1, 4, 9, 16, 25]`.
+The same syntax also creates dictionaries, sets, and generators:
 
-3) Features:
+```python
+words = ["apple", "fig", "apple"]
 
-Expression: The expression can be any operation or transformation applied to each item in the iterable, such as mathematical calculations, string manipulations, or function calls.
-Iterable: List comprehensions can iterate over any iterable object, including lists, tuples, strings, dictionaries (for keys or values), and even generator expressions.
-Conditionals: You can include an optional conditional statement (if condition) to filter elements based on a Boolean expression. Elements are included in the new list only if the condition evaluates to True.
+lengths = {word: len(word) for word in words}  # Dictionary
+unique = {word.upper() for word in words}      # Set
+total = sum(len(word) for word in words)       # Generator, no list needed
 
-4) Benefits:
+print(lengths)         # Output: {'apple': 5, 'fig': 3}
+print(sorted(unique))  # Output: ['APPLE', 'FIG']
+print(total)           # Output: 13
+```
 
-Readability: List comprehensions are concise and easy to read, making code more compact and expressive.
-Efficiency: They are often more efficient than traditional loops because they leverage Python's internal optimizations.
+You can use more than one `for`. They run in the same order as nested loops, from left to right:
 
-In summary, list comprehensions provide a powerful and efficient way to create lists by applying expressions and optional conditions to elements from existing sequences or iterable objects. They are a fundamental feature of Python for concise and expressive programming.
+```python
+grid = [[1, 2], [3, 4]]
+
+print([number for row in grid for number in row])  # Output: [1, 2, 3, 4]
+```
+
+**When to use them:** comprehensions are short, clear, and a little faster than the equivalent loop. Go back to a regular loop when the logic needs several conditions, error handling, or more than two `for` parts. And don't use a comprehension only for its side effects, such as `[print(x) for x in items]`, because it builds a list that nobody uses.
 
 ---
 
-### 9. Iterators and generators
+## 12. Iterators and Generators
 
-__Iterators__: 
+### Iterators
 
-Iterators in Python are objects that implement the iterator protocol, which consists of two methods: `__iter__()` and `__next__()`. The `__iter__()` method returns the iterator object itself, and the `__next__()` method returns the next element in the sequence. Iterators are used to iterate over iterable objects, such as lists, tuples, dictionaries, and custom objects that implement the iterable protocol.
+How can a `for` loop work with so many different types? They all follow the same **iterator protocol**:
 
-For example, when you use a for loop to iterate over a list, Python internally creates an iterator object using the list's `__iter__()` method and then calls the iterator's `__next__()` method to fetch each element one by one. This process continues until the iterator raises a StopIteration exception, indicating that there are no more elements to fetch.
+* An **iterable** has an `__iter__()` method that returns an iterator.
+* An **iterator** has a `__next__()` method that returns the next element, and raises `StopIteration` when there are none left.
 
-```python
-my_list = [1, 2, 3, 4]
-my_iter = iter(my_list)  # Creating an iterator from the list
-print(next(my_iter))  # Output: 1
-print(next(my_iter))  # Output: 2
-print(next(my_iter))  # Output: 3
-print(next(my_iter))  # Output: 4
-print(next(my_iter))  # Raises StopIteration exception
-```
-
-Iterators provide a powerful and memory-efficient way to iterate over large collections of data without loading everything into memory at once. They are a fundamental concept in Python's iteration mechanisms and are widely used in various programming scenarios.
-
-__Generators__: 
-
-Generators are functions that use the `yield` keyword to return values one at a time, allowing for lazy evaluation and efficient memory usage. They are a type of iterator and can be created using generator functions or generator expressions.
-
-Here's an example of a generator function that generates Fibonacci numbers up to a given limit:
+The built-in functions `iter()` and `next()` call those methods, so you can do by hand what a `for` loop does for you:
 
 ```python
-# Define a generator function to generate Fibonacci numbers up to a given limit
-def fibonacci_generator(limit):
-    a, b = 0, 1
-    while a < limit:
-        yield a
-        a, b = b, a + b
+letters = ["a", "b"]
+iterator = iter(letters)
 
-# Using the generator to generate Fibonacci numbers up to 50
-fibonacci_gen = fibonacci_generator(50)
+print(next(iterator))  # Output: a
+print(next(iterator))  # Output: b
 
-# Iterate over the generator to print Fibonacci numbers
-for num in fibonacci_gen:
-    print(num, end=' ')  # Output each Fibonacci number separated by a space
+# The second argument is returned instead of raising StopIteration
+print(next(iterator, "nothing left"))  # Output: nothing left
 ```
 
-Here's an example of a generator expression in Python:
+```mermaid
+sequenceDiagram
+    accTitle: What a for loop does behind the scenes
+    accDescr: The loop asks the list for an iterator, then calls next repeatedly. It gets a, then b, and ends when the iterator raises StopIteration.
+    participant A as List
+    participant L as for loop
+    participant I as Iterator
+    L->>A: iter()
+    A-->>L: a new iterator
+    L->>I: next()
+    I-->>L: a
+    Note over L: body runs with a
+    L->>I: next()
+    I-->>L: b
+    Note over L: body runs with b
+    L->>I: next()
+    I-->>L: StopIteration
+    Note over L: loop ends
+```
+
+You can make your own objects iterable by writing a class with those methods:
 
 ```python
-# Generator expression to generate squares of numbers from 1 to 5
-square_generator = (x ** 2 for x in range(1, 6))
+class Countdown:
+    def __init__(self, start):
+        self.current = start
 
-# Using the generator to get the next squared number
-print(next(square_generator))  # Output: 1
-print(next(square_generator))  # Output: 4
-print(next(square_generator))  # Output: 9
-print(next(square_generator))  # Output: 16
-print(next(square_generator))  # Output: 25
+    def __iter__(self):
+        return self
 
-# Trying to get the next value beyond the sequence (will raise StopIteration)
-# print(next(square_generator))  # StopIteration: 
+    def __next__(self):
+        if self.current <= 0:
+            raise StopIteration
+        self.current -= 1
+        return self.current + 1
+
+
+print(list(Countdown(3)))  # Output: [3, 2, 1]
 ```
 
-As we known, the `next()` function advances an iterator to the next item and returns that item. We can leverage this functionality to search for specific values within an iterable.
+### Generators
 
-For instance, consider the following code:
+Generators are the easy way to write an iterator. A **generator function** uses `yield` instead of `return`. Each `yield` hands out one value and pauses the function until the next one is requested:
 
 ```python
-# Create an iterator from a list of numbers
-numbers = iter([10, 20, 30, 40, 50])
+def countdown(start):
+    while start > 0:
+        yield start
+        start -= 1
 
-# Use a generator expression to filter numbers greater than 25
-filtered_numbers = (num for num in numbers if num > 25)
 
-# Retrieve the next number from the filtered numbers
-found_number = next(filtered_numbers, None)
-
-print(found_number)  # Output: 30
+print(list(countdown(3)))  # Output: [3, 2, 1]
 ```
 
-In this case, we can retrieve a value from an iterable that meets our specified condition.
+This is called **lazy evaluation**: values are created only when they're needed, and are never stored together in memory. A generator can even describe an endless sequence, as long as something stops the loop:
 
-Note: `None` is a special Python object that serves as a default value when the `next()` function reaches the end of the iterator or generator without finding any more elements to yield.
+```python
+def fibonacci():
+    current, following = 0, 1
+    while True:
+        yield current
+        current, following = following, current + following
 
-__Iterator vs. Generator:__ 
 
-Iterator:
+for number in fibonacci():
+    if number > 50:
+        break
+    print(number, end=" ")
+# Output: 0 1 1 2 3 5 8 13 21 34
+```
 
-* An iterator is an object that implements the iterator protocol, consisting of the `__iter__()` method and the `__next__()` method.
-* Iterators are used to iterate over a collection of elements or values, fetching one item at a time in a sequential manner.
-* They can be created using iterables such as lists, tuples, dictionaries, or custom objects that implement the iterator protocol.
-* Iterators are typically used in for loops or with functions like `next()` to access elements of the sequence.
+### Generator expressions
 
-Generator:
+A **generator expression** looks like a list comprehension with parentheses. Use it when you only need the values once, for example to pass them to `sum()`, `max()`, or `any()`:
 
-* A generator is a special type of iterator that is created using generator functions or generator expressions.
-* Generator functions are defined using the yield keyword instead of return. When called, they return a generator object.
-* Generator expressions are similar to list comprehensions but use parentheses `()` instead of square brackets `[]`.
-* Generators produce values lazily, meaning they generate and yield values one at a time as requested, conserving memory and improving performance.
-* They automatically implement the iterator protocol, so they can be used in iteration contexts like for loops, and they can be iterated over using `next()`.
+```python
+import sys
+
+numbers = range(1_000_000)
+squares_list = [n ** 2 for n in numbers]
+squares_generator = (n ** 2 for n in numbers)
+
+print(sys.getsizeof(squares_list) > 8_000_000)  # Output: True
+print(sys.getsizeof(squares_generator) < 300)   # Output: True
+```
+
+Combined with `next()`, a generator expression finds the first match and stops there. The second argument is the default for when there's no match:
+
+```python
+numbers = [10, 20, 30, 40, 50]
+
+print(next((n for n in numbers if n > 25), None))  # Output: 30
+print(next((n for n in numbers if n > 99), None))  # Output: None
+```
+
+### Iterable, iterator, or generator?
+
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart LR
+    accTitle: Relationship between iterables, iterators, and generators
+    accDescr: Calling iter on an iterable, such as a list, gives an iterator. Calling next on the iterator gives one value. A generator is an iterator created with yield or a generator expression.
+    A["Iterable<br/>list, str, dict"] -->|"iter()"| B["Iterator<br/>used once"]
+    B -->|"next()"| C["One value"]
+    D["Generator<br/>made with yield"] -.->|"is an"| B
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class B key
+```
+
+> [!WARNING]
+> Iterators and generators can only be used **once**. After that they're empty, and looping over them again gives you nothing, without any error. This includes the results of `map()`, `filter()`, `zip()`, and `enumerate()`.
+
+```python
+squares = (n ** 2 for n in [1, 2, 3])
+
+print(list(squares))  # Output: [1, 4, 9]
+print(list(squares))  # Output: []
+```
 
 ---
 
-### 10. Adopting a Functional Approach with Common Iterable Methods
+## 13. Adopting a Functional Approach
 
-Python provides powerful tools like `map()`, `filter()`, and `reduce()` for processing iterables efficiently. These methods align with functional programming principles, promoting clarity, immutability, and composability in code. Benefits are:
+In a functional style, you describe **what** you want instead of writing the loop step by step, and you create new values instead of changing the existing ones. That makes code easier to test and to combine.
 
-* Clarity: Expressive operations like mapping and filtering make code easier to understand.
-* Immutability: Working with immutable data structures reduces bugs and simplifies debugging.
-* Composability: Functions can be combined into pipelines for complex transformations.
-* Testability: Stateless functions facilitate unit testing, ensuring code reliability.
-* Parallelism: Functional programming supports parallel and concurrent execution, enhancing performance.
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart LR
+    accTitle: What map, filter, and reduce return
+    accDescr: From the list 1, 2, 3, 4, map returns every element transformed, filter returns only the matches, reduce returns a single value, and any returns True or False.
+    A["[1, 2, 3, 4]"] -->|"map: double"| B["2, 4, 6, 8<br/>same length"]
+    A -->|"filter: even"| C["2, 4<br/>only matches"]
+    A -->|"reduce: add"| D["10<br/>one value"]
+    A -->|"any: over 3"| E["True<br/>yes or no"]
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class B,C,D,E key
+```
 
-__map():__ In Python, the `map()` function can transform any iterable, not just lists. It can operate on tuples, sets, dictionaries, strings, and other iterable objects. The function applies a specified function to each item in the iterable and returns an iterator containing the results.
+### map() and filter()
 
-Example: Doubling each element in a list
+`map()` applies a function to each element. `filter()` keeps the elements for which the function returns a truthy value. Both work with any iterable and return a lazy iterator, so use `list()` to see the results:
 
 ```python
-# Define a function to add 1 to a number
-def add_one(x):
-    return x + 1
+def double(number):
+    return number * 2
 
-# A list to be mapped/transformed
+
+def is_even(number):
+    return number % 2 == 0
+
+
 numbers = [1, 2, 3, 4, 5]
 
-# Apply add_one function to each item in the list using map
-mapped_numbers = map(add_one, numbers)
+print(list(map(double, numbers)))      # Output: [2, 4, 6, 8, 10]
+print(list(filter(is_even, numbers)))  # Output: [2, 4]
 
-# Convert the mapped_numbers iterator to a list (iterable)
-result = list(mapped_numbers)
-
-print(result)  # Output: [2, 3, 4, 5, 6]
+# With None instead of a function, filter() removes the falsy values
+print(list(filter(None, [0, 1, "", "a", None])))  # Output: [1, 'a']
 ```
 
-__filter():__ The `filter()` function in Python takes two arguments: a function and an iterable. It applies the function to each element in the iterable and returns an iterator containing only the elements for which the function returns `True`. If no function is provided, `filter()` uses the default behavior of considering truthy values for filtering.
+In Python, a comprehension is usually preferred when you'd need a `lambda`: `[n * 2 for n in numbers]` is easier to read than `list(map(lambda n: n * 2, numbers))`, and it's faster too. `map()` works well when the function already exists, as in `map(int, texts)`.
 
-Example: Filtering even numbers from a list
+### reduce()
 
-```python
-# Define a function to check if a number is even
-def is_even(x):
-    return x % 2 == 0
-
-# The initial list
-numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-
-# Apply is_even function to each item in the list using filter
-filtered_numbers = filter(is_even, numbers)
-
-# Convert the filtered_numbers iterator to a list (iterable as the filtered list)
-result = list(filtered_numbers)
-
-print(result)  # Output: [2, 4, 6, 8, 10]
-```
-
-__reduce():__ The `reduce()` function is part of the `functools` module in Python. It applies a function of two arguments cumulatively to the items of an iterable, from left to right, to reduce the iterable to a single value.
-
-Example: Summing elements of a list
+`reduce()` combines all the elements into a single value. It calls your function with the result so far and the next element. The third argument is the starting value, and it also prevents an error when the iterable is empty:
 
 ```python
 from functools import reduce
 
-# A list with the elements we want to sum
-numbers = [1, 2, 3, 4, 5]
 
-# Define a function to add two numbers
-def add(x, y):
-    return x + y
+def multiply(result, number):
+    return result * number
 
-# Apply the add function cumulatively to elements in the list using reduce
-sum_result = reduce(add, numbers)
 
-print(sum_result)  # Output: 15
+print(reduce(multiply, [2, 3, 4], 1))  # Output: 24
+print(reduce(multiply, [], 1))         # Output: 1
 ```
 
-In this example we define an `add()` function that takes two arguments and returns their sum. Using `reduce(add, numbers)`, we apply the `add` function cumulatively to the elements of the list from left to right. The first two elements are added, then the result is added to the third element, and so on, until a single value is obtained. The `sum_result` variable holds the final cumulative `sum` of the elements in the list.
+### Use the built-in functions first
+
+Most uses of `reduce()` already have a function with a clear name:
+
+```python
+numbers = [4, 8, 15]
+
+print(sum(numbers))                    # Output: 27
+print(min(numbers), max(numbers))      # Output: 4 15
+print(any(n > 10 for n in numbers))    # Output: True
+print(all(n > 10 for n in numbers))    # Output: False
+```
+
+`any()` and `all()` stop as soon as the answer is known. On an empty iterable, `any()` returns `False` and `all()` returns `True`.
+
+### Sorting
+
+`sorted()` accepts any iterable and returns a **new list**. The `sort()` method changes the list itself and returns `None`. Both accept `key`, a function that returns the value to compare, and `reverse`:
+
+```python
+players = [("Leo", 8), ("Ana", 9), ("Bia", 8)]
+
+by_points = sorted(players, key=lambda player: player[1], reverse=True)
+print(by_points)  # Output: [('Ana', 9), ('Leo', 8), ('Bia', 8)]
+
+# A tuple sorts by several rules: most points first, then by name
+ranking = sorted(players, key=lambda player: (-player[1], player[0]))
+print(ranking)    # Output: [('Ana', 9), ('Bia', 8), ('Leo', 8)]
+```
 
 ---
 
-### Summary
+## 14. Useful Tools from itertools
 
-1) Python iterables are objects allowing iteration over their elements, including lists, tuples, dictionaries, sets, and strings, simplifying data manipulation. Lists are mutable collections of mixed elements defined by square brackets. Arrays, managed with libraries like NumPy, are homogeneous and excel in numerical computations.
+The `itertools` module is part of Python and covers many loops you'd otherwise write by hand. All of its functions are lazy:
 
-2) Iterating over lists in Python can be accomplished using various methods, such as `for` loops, list comprehensions, `enumerate()`, `range()`, `while` loops, etc., each offering unique advantages based on specific needs and operations.
+```python
+from itertools import batched, chain, count, islice, pairwise, product
 
-3) Iterating over NumPy arrays in Python, whether using `for` loops, `nditer()`, or `vectorized` operations, offers efficient and versatile methods for processing array elements. In addition to the mentioned methods, NumPy arrays in Python offer a wide range of other functions and methods for array manipulation, computation, and iteration, making them highly versatile and powerful for data processing and scientific computing tasks.
+# chain: several iterables, one after another
+print(list(chain([1, 2], (3, 4))))  # Output: [1, 2, 3, 4]
 
-4) Tuples in Python are immutable sequences used to group related data. They are defined with parentheses `( )` or commas and offer efficient memory usage. For key-value pairs, tuples within a tuple can represent them, allowing easy access and iteration over elements.
+# islice: a slice of any iterable, even an endless one
+print(list(islice(count(start=10), 3)))  # Output: [10, 11, 12]
 
-5) The `enumerate()` function in Python returns an enumerate object, not a list, and is used to iterate over sequences while tracking indices. It generates tuples with index-value pairs from the iterable. You can specify a starting index and unpack the tuples in a for loop for simultaneous access to indices and values. enumerate is useful for tasks requiring indexed iteration, like processing lists or creating dictionaries with index-based keys.
+# batched: groups of a given size
+print(list(batched("abcde", 2)))
+# Output: [('a', 'b'), ('c', 'd'), ('e',)]
 
-6) The `range()` function in Python returns a range object, an iterable sequence of numbers, which is more memory-efficient than creating a list. Its syntax includes optional start and step parameters. Using for loops with `range()` generates numbers on-the-fly, and explicitly creating lists using `list(range(...))` is useful for specific number sequences. `range()` is memory-efficient for large ranges compared to creating lists. In Python 3.x, it returns a range object, optimizing memory usage.
+# pairwise: each element with the next one
+print([b - a for a, b in pairwise([10, 15, 12])])  # Output: [5, -3]
 
-7) Strings and lists are both iterables in Python, but they differ in mutability, data elements and supported operations. Strings are immutable and hold Unicode characters, while lists are mutable and can store various data types. Both support slicing, but string slicing returns a new string, and list slicing returns a new list. Despite similarities in iteration, they are distinct data types optimized for different purposes.
+# product: every combination, instead of nested loops
+print(list(product("AB", [1, 2])))
+# Output: [('A', 1), ('A', 2), ('B', 1), ('B', 2)]
+```
 
-8) List comprehensions in Python provide a concise and efficient way to create lists from existing sequences or other iterable objects, offering readability and expressiveness. They can replace traditional loops with a compact syntax `[expression for item in iterable if condition]` and are fundamental for concise list creation in Python.
+There's also `groupby()`, which groups **neighboring** elements. Sort the data by the same key first, or the same group will show up more than once. For most grouping tasks, the `defaultdict` from [section 9](#9-iterating-through-dictionaries-and-sets) is simpler.
 
-9) Iterators in Python implement the iterator protocol with `__iter__()` and `__next__()` methods, providing a memory-efficient way to iterate over collections. Generators are a type of iterator that use the `yield` keyword, allowing lazy evaluation and efficient memory usage. They can be created using generator functions or generator expressions. Both iterators and generators are powerful tools for efficient and sequential data processing, offering flexibility in iterating over large datasets without loading everything into memory at once.
+---
 
-10) Python's `map()`, `filter()`, and `reduce()` functions empower efficient processing of iterables, adhering to functional programming principles like clarity, immutability, and composability. These tools enable expressive transformations, immutable data handling, pipeline composition, better unit testing support, and even enhanced performance through parallelism. `map()` transforms iterables based on a specified function, `filter()` selects elements based on a condition, and `reduce()` cumulatively applies a function to reduce an iterable to a single value.
+## 15. Efficiency in Loops
+
+What makes a loop slow is rarely the kind of loop. It's **how much work it does in total**, and how that work grows with the data.
+
+### Count the work first
+
+**Big O notation** describes that growth. If a list has `n` elements, how many steps does the code need?
+
+| Growth | Typical code | 1,000 items | 1,000,000 items |
+|---|---|---|---|
+| O(1), constant | `x in my_set`, `my_list[i]` | 1 | 1 |
+| O(log n), logarithmic | Binary search (`bisect`) | 10 | 20 |
+| O(n), linear | One loop, `sum()`, `x in my_list` | 1,000 | 1 million |
+| O(n log n) | `sorted()` | 10,000 | 20 million |
+| O(n²), quadratic | A loop inside a loop | 1 million | 1 trillion |
+
+Anything up to O(n log n) is usually fine. O(n²) is the one to look for: it feels instant with test data, and then freezes with real data.
+
+### Look for the hidden loop
+
+`x in my_list`, `my_list.index(x)`, and `my_list.count(x)` are loops too. Using them inside another loop gives you a nested loop that's easy to miss:
+
+```python
+customers = ["ana", "leo", "mia", "bia"]
+subscribers = ["mia", "zoe", "ana"]
+
+# O(n²): for each customer, "in" searches the whole list again
+slow = [name for name in customers if name in subscribers]
+
+# O(n): build a set once, then each lookup is immediate
+lookup = set(subscribers)
+fast = [name for name in customers if name in lookup]
+
+print(slow)  # Output: ['ana', 'mia']
+print(fast)  # Output: ['ana', 'mia']
+```
+
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart LR
+    accTitle: Searching a list compared with a set
+    accDescr: With 10,000 customers and 10,000 subscribers, searching a list in a loop needs up to 100 million comparisons. Building a set takes 10,000 steps and the lookups take another 10,000.
+    subgraph SLOW["in a list"]
+        direction TB
+        A1["10,000<br/>customers"] -->|"each one scans"| A2["10,000<br/>subscribers"]
+        A2 --> A3(["Up to 100<br/>million steps"])
+    end
+    subgraph FAST["in a set"]
+        direction TB
+        B1["Build the set<br/>10,000 steps"] --> B2["Look up<br/>10,000 times"]
+        B2 --> B3(["About 20<br/>thousand steps"])
+    end
+    SLOW ~~~ FAST
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class A3,B3 key
+```
+
+Measured with two lists of the same size (in milliseconds):
+
+| Items in each list | Search in a list | Search in a set |
+|---|---|---|
+| 1,000 | 3.7 | 0.04 |
+| 10,000 | 371 | 0.6 |
+| 20,000 | 1,378 | 1.5 |
+
+### Stop as soon as you can
+
+If you only need the first match, don't visit the rest. Use `break`, `next()` with a generator expression, or `any()`. Pass a generator to `any()`, not a list, because the list is built completely before the check even starts:
+
+```python
+visited = []
+
+
+def is_big(number):
+    visited.append(number)
+    return number > 2
+
+
+numbers = [1, 2, 3, 4, 5]
+
+print(any(is_big(n) for n in numbers))    # Output: True
+print(visited)                            # Output: [1, 2, 3]
+
+visited.clear()
+print(any([is_big(n) for n in numbers]))  # Output: True
+print(visited)                            # Output: [1, 2, 3, 4, 5]
+```
+
+### Use generators for large data
+
+A list holds everything in memory. A generator holds one element at a time, so you can process a file bigger than your computer's memory. Each step takes one line from the previous step, and nothing accumulates:
+
+```python
+import io
+
+# Stands in for a huge log file opened with open("app.log")
+log_file = io.StringIO("INFO start\nERROR disk full\nINFO ok\nERROR timeout\n")
+
+lines = (line.strip() for line in log_file)
+errors = (line for line in lines if line.startswith("ERROR"))
+messages = (line.removeprefix("ERROR ") for line in errors)
+
+for message in messages:
+    print(message)
+# Output:
+# disk full
+# timeout
+```
+
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart LR
+    accTitle: A generator pipeline
+    accDescr: Lines move from the file through strip and the error filter to the loop, one line at a time.
+    A["File<br/>any size"] -->|"one line"| B["strip"]
+    B -->|"one line"| C["Keep errors"]
+    C -->|"one line"| D["Your loop"]
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class D key
+```
+
+### Choose the right structure
+
+* **Removing from the front:** `my_list.pop(0)` moves all the other elements one place. Use `collections.deque` and its `popleft()` method. Emptying a queue of 100,000 elements took 414 ms with a list and 3 ms with a deque.
+* **Building a long string:** collect the pieces and use `"".join(pieces)` instead of `text += piece` in a loop. Each `+=` may copy everything written so far.
+* **Repeated work:** if something gives the same result in every round, such as compiling a regular expression, sorting, or reading a file, do it once before the loop. The same goes for database queries: one query for all the rows beats one query per row.
+
+```python
+from collections import deque
+
+queue = deque(["task 1", "task 2"])
+
+while queue:
+    task = queue.popleft()
+    print(task)
+    if task == "task 1":
+        queue.append("task 3")  # New work can be added at the end
+# Output:
+# task 1
+# task 2
+# task 3
+```
+
+### Does the type of loop matter?
+
+Less than people think. This is the time to double **one million** numbers and store the results:
+
+| Technique | Time |
+|---|---|
+| NumPy, `array * 2` | 2 ms |
+| List comprehension | 38 ms |
+| `for` loop with `append()` | 44 ms |
+| `for` with `range(len(...))` | 57 ms |
+| `map()` with a `lambda` | 58 ms |
+| `for` with `enumerate()` | 60 ms |
+| `while` with a counter | 111 ms |
+
+* Comprehensions are only slightly faster than a regular loop, so choose between them based on readability.
+* Work done in **compiled code** is what really makes a difference. `sum(numbers)` took 6 ms, and the same sum in a `for` loop took 28 ms. Use the built-in functions when there's one for the job, and NumPy for heavy math.
+* `while` with a manual counter is the slowest, because Python has to run the comparison and the increment itself.
+
+> [!NOTE]
+> These times come from one computer running Python 3.12. Yours will differ, so look at the proportions rather than the exact values.
+
+### Measure before optimizing
+
+The `timeit` module runs a piece of code many times and tells you how long it took:
+
+```python
+from timeit import timeit
+
+numbers = list(range(1_000))
+
+seconds = timeit(lambda: [n * 2 for n in numbers], number=1_000)
+print(f"{seconds:.3f} s")  # Prints something like "0.024 s"
+```
+
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart TD
+    accTitle: What to do about a slow loop
+    accDescr: Measure first. If the loop is not slow, keep the readable version. If it is, look for hidden nested loops, then for repeated work, and then use built-in functions or NumPy.
+    A["Measure it"] --> B{"Is it really<br/>too slow?"}
+    B -->|"no"| C["Keep the<br/>readable code"]
+    B -->|"yes"| D{"Loop inside<br/>a loop?"}
+    D -->|"yes"| E["Use a set<br/>or a dict"]
+    D -->|"no"| F{"Repeated or<br/>extra work?"}
+    F -->|"yes"| G["Move it out,<br/>or stop early"]
+    F -->|"no"| H["Use built-ins<br/>or NumPy"]
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class C,E,G,H key
+```
+
+---
+
+## 16. Common Mistakes
+
+### Removing elements while looping over the list
+
+When you remove an element, the ones after it move back one place, and the loop skips the next one:
+
+```python
+numbers = [1, 2, 2, 3]
+for number in numbers:
+    if number == 2:
+        numbers.remove(number)
+print(numbers)  # Output: [1, 2, 3]
+
+# Better: create a new list with the elements you want to keep
+clean = [number for number in [1, 2, 2, 3] if number != 2]
+print(clean)    # Output: [1, 3]
+```
+
+### Repeating a list of lists
+
+Multiplying a list copies the **references**, so all the rows are the same list. Use a comprehension to create independent rows:
+
+```python
+grid = [[0] * 2] * 2
+grid[0][0] = 9
+print(grid)  # Output: [[9, 0], [9, 0]]
+
+grid = [[0] * 2 for _ in range(2)]
+grid[0][0] = 9
+print(grid)  # Output: [[9, 0], [0, 0]]
+```
+
+### A quick checklist
+
+1. **Using `range(len(items))` just to read the elements.** Use `for item in items`, or `enumerate()` if you need the index. ([Section 2](#2-iterating-through-lists))
+2. **Forgetting that `range()` excludes the last number.** `range(1, 10)` ends at 9. ([Section 8](#8-understanding-range-better))
+3. **Reassigning the loop variable to change the list.** `for n in numbers: n = n * 2` changes nothing in the list. Build a new one. ([Section 11](#11-understanding-comprehensions))
+4. **Losing data with `zip()`.** It stops at the shortest iterable. Use `strict=True`. ([Section 7](#7-looping-in-parallel-with-zip))
+5. **Changing a dictionary while looping over it.** It raises `RuntimeError`. Loop over `list(my_dict)`. ([Section 9](#9-iterating-through-dictionaries-and-sets))
+6. **Reusing a generator.** The second loop gets nothing. ([Section 12](#12-iterators-and-generators))
+7. **Printing a `map` or `filter` object.** You get something like `<map object at 0x...>`. Wrap it in `list()`. ([Section 13](#13-adopting-a-functional-approach))
+8. **Saving the result of `my_list.sort()`.** It returns `None`. Use `sorted(my_list)`. ([Section 13](#13-adopting-a-functional-approach))
+9. **Searching a list inside a big loop.** Use a set or a dictionary. ([Section 15](#15-efficiency-in-loops))
+10. **Looping over a NumPy array.** Look for a vectorized operation first. ([Section 4](#4-iterating-through-arrays))
+
+---
+
+## 17. Choosing the Right Tool
+
+Start from the result you want:
+
+```mermaid
+---
+config:
+  layout: dagre
+  flowchart:
+    wrappingWidth: 1000
+---
+flowchart LR
+    accTitle: Choosing an iteration tool
+    accDescr: For a new collection use a comprehension. For one element use next with a generator. For a yes or no use any, all, or in. For a single total use sum, min, max, or Counter. For large data use a generator. To only do something with each element, use a for loop.
+    A{"What do<br/>you want?"} --> B["A new list<br/>or dict"]
+    A --> C["One element"]
+    A --> D["A yes or no"]
+    A --> E["One total"]
+    A --> F["Huge data"]
+    A --> G["Just do<br/>something"]
+    B --> B1["Comprehension"]
+    C --> C1["next() with<br/>a generator"]
+    D --> D1["any(), all(),<br/>or in"]
+    E --> E1["sum(), max(),<br/>or Counter"]
+    F --> F1["Generator"]
+    G --> G1["for loop"]
+    classDef key fill:#ffe3d3,stroke:#e8590c,color:#2b1206
+    class B1,C1,D1,E1,F1,G1 key
+```
+
+| Tool | Best for | Lazy? |
+|---|---|---|
+| `for item in items` | The default loop | - |
+| `enumerate()` | Position and value | Yes |
+| `zip()` | Several iterables at once | Yes |
+| `range()` | Counting, or repeating n times | Yes |
+| `while` | An unknown number of rounds | - |
+| List, dict, or set comprehension | Building a new collection | No |
+| Generator | Large or endless data, used once | Yes |
+| `map()`, `filter()` | Applying a function that already exists | Yes |
+| `sum()`, `any()`, `max()`, `sorted()` | Common results, with less code | No |
+| `itertools` | Combining, slicing, and batching | Yes |
+| NumPy operations | Math on many numbers | No |
+
+---
+
+## 18. Exercises and Answers
+
+Try each one before opening the answers.
+
+1. **Transform and filter.** Given `[3, 8, 5, 12]`, double every number and keep only the results greater than 10.
+2. **Numbered list.** Print `1. Ana`, `2. Leo`, and `3. Mia` from a list of names, without using `range()`.
+3. **Two lists.** Given `["pen", "bag"]` and `[2, 40]`, create a dictionary with the products and their prices.
+4. **Count words.** Count how many times each word appears in `"the cat and the dog"`.
+5. **Flatten.** Turn `[[1, 2], [3, 4], [5]]` into a single list with a comprehension.
+6. **Lazy IDs.** Write an endless generator that produces `"task-1"`, `"task-2"`, and so on, and take only the first three.
+7. **First match.** Find the first word with more than 4 letters in `["fig", "apple", "banana"]`, stopping as soon as you find it.
+8. **Make it fast.** This function is O(n²). Rewrite it so that it visits each element only once:
+
+    ```python
+    def has_duplicates(items):
+        return any(items.count(item) > 1 for item in items)
+    ```
+
+9. **Moving average.** Given `[10, 20, 30, 40]`, calculate the average of each element and the next one.
+
+<details>
+<summary><strong>Show the answers</strong></summary>
+
+```python
+from collections import Counter
+from itertools import count, islice, pairwise
+
+# 1. Transform and filter
+print([n * 2 for n in [3, 8, 5, 12] if n * 2 > 10])  # Output: [16, 24]
+
+# 2. Numbered list
+for position, name in enumerate(["Ana", "Leo", "Mia"], start=1):
+    print(f"{position}. {name}")
+# Output:
+# 1. Ana
+# 2. Leo
+# 3. Mia
+
+# 3. Two lists
+print(dict(zip(["pen", "bag"], [2, 40], strict=True)))
+# Output: {'pen': 2, 'bag': 40}
+
+# 4. Count words
+print(dict(Counter("the cat and the dog".split())))
+# Output: {'the': 2, 'cat': 1, 'and': 1, 'dog': 1}
+
+# 5. Flatten
+print([n for row in [[1, 2], [3, 4], [5]] for n in row])
+# Output: [1, 2, 3, 4, 5]
+
+
+# 6. Lazy IDs
+def task_ids():
+    for number in count(start=1):
+        yield f"task-{number}"
+
+
+print(list(islice(task_ids(), 3)))  # Output: ['task-1', 'task-2', 'task-3']
+
+# 7. First match
+words = ["fig", "apple", "banana"]
+print(next((word for word in words if len(word) > 4), None))  # Output: apple
+
+
+# 8. Make it fast: remember what you've seen, and stop at the first repeat
+def has_duplicates(items):
+    seen = set()
+    for item in items:
+        if item in seen:
+            return True
+        seen.add(item)
+    return False
+
+
+print(has_duplicates([1, 2, 3, 2]))  # Output: True
+print(has_duplicates([1, 2, 3]))     # Output: False
+
+# 9. Moving average
+print([(a + b) / 2 for a, b in pairwise([10, 20, 30, 40])])
+# Output: [15.0, 25.0, 35.0]
+```
+
+</details>
+
+---
+
+## 19. Summary
+
+1. **Iterables** are objects you can loop over. Lists, tuples, strings, and ranges are sequences, with positions and slicing. Sets, dictionaries, and generators are not.
+2. **Use `for item in items` by default.** Add `enumerate()` when you need the position, `zip()` to combine iterables, and `while` when you don't know how many rounds you need.
+3. **`break` stops a loop and `continue` skips a round.** The `else` block of a loop runs only when there was no `break`.
+4. **NumPy arrays** hold elements of a single type. Use vectorized operations instead of looping over them.
+5. **Tuples** are immutable, and unpacking them makes loops over pairs easy to read.
+6. **`range()`** calculates its numbers on demand, so it takes almost no memory. The last number is never included.
+7. **Dictionaries** give you keys when you loop over them, and pairs with `.items()`. **Sets** hold unique values and have very fast lookups.
+8. **Comprehensions** are the clearest way to build a list, dictionary, or set from another iterable.
+9. **Iterators and generators** produce one value at a time. They save memory, can be endless, and can only be used once.
+10. **`map()`, `filter()`, and `reduce()`** support a functional style, but comprehensions and built-in functions like `sum()` and `any()` are often clearer.
+11. **For efficiency,** look for a loop hidden inside another loop, stop early, and let compiled code do the heavy work. Measure before you optimize.
+
+The best way to make these ideas stick is to run the examples, change them, and see what happens.
