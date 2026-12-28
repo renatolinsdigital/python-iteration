@@ -2,10 +2,9 @@
 
 *Essential notes by Renato Lins*
 
-Iteration is a crucial topic for programming in Python. Lists, strings, dictionaries, files, and even simple counters are all handled with the same `for` loop, and Python gives you elegant tools to build on top of it: `enumerate()`, `zip()`, comprehensions, generators, and more. This guide explores the core iteration mechanisms in a straightforward yet thoughtful manner, including what makes a loop fast or slow.
+![Repository Banner](./banner/banner.png)
 
-> [!NOTE]
-> **How to read this guide:** the sections build on each other, so reading them in order works best. Every snippet runs on its own in Python 3.12 or newer. The ones that use NumPy need `pip install numpy`. Programming in JavaScript too? See the [JavaScript version of this guide](https://github.com/renatolinsdigital/javascript-iteration).
+Iteration is a crucial topic for programming in Python. Lists, strings, dictionaries, files, and even simple counters are all handled with the same `for` loop, and Python gives you elegant tools to build on top of it: `enumerate()`, `zip()`, comprehensions, generators, and more. This guide explores the core iteration mechanisms in a straightforward yet thoughtful manner, including what makes a loop fast or slow.
 
 ## Table of Contents
 
