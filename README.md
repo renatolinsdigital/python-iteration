@@ -37,7 +37,8 @@ Iteration is a crucial topic for programming in Python. Lists, strings, dictiona
 **Wrapping Up**
 
 18. [Exercises and Answers](#18-exercises-and-answers)
-19. [Summary](#19-summary)
+19. [Running the Examples](#19-running-the-examples)
+20. [Summary](#20-summary)
 
 ---
 
@@ -1142,7 +1143,7 @@ Less than people think. This is the time to double **one million** numbers and s
 * `while` with a manual counter is the slowest, because Python has to run the comparison and the increment itself.
 
 > [!NOTE]
-> These times come from one computer running Python 3.12. Yours will differ, so look at the proportions rather than the exact values.
+> These times come from one computer running Python 3.12. Yours will differ, so look at the proportions rather than the exact values. Run [examples/09_loop_efficiency.py](examples/09_loop_efficiency.py) to get your own.
 
 ### Measure before optimizing
 
@@ -1359,7 +1360,40 @@ print([(a + b) / 2 for a, b in pairwise([10, 20, 30, 40])])
 
 ---
 
-## 19. Summary
+## 19. Running the Examples
+
+The [examples](examples) folder has longer programs that combine the ideas in this guide, with data closer to what you'd find in a real project:
+
+| Example | What it does | Sections |
+|---|---|---|
+| [01_lists_and_loops.py](examples/01_lists_and_loops.py) | Summarizes a product list, cleans up sensor readings, and reads data page by page | [2](#2-iterating-through-lists), [3](#3-controlling-the-loop-break-continue-and-else) |
+| [02_unpacking_zip_range.py](examples/02_unpacking_zip_range.py) | Combines lists of grades, unpacks nested data, and splits a list into batches | [5](#5-tuples-and-unpacking) to [8](#8-understanding-range-better) |
+| [03_collections.py](examples/03_collections.py) | Reads settings from a text, counts words, and compares guest lists | [9](#9-iterating-through-dictionaries-and-sets), [10](#10-comparing-lists-and-strings) |
+| [04_comprehensions_functional.py](examples/04_comprehensions_functional.py) | Filters, updates, and sorts a list of employees | [11](#11-understanding-comprehensions), [13](#13-adopting-a-functional-approach) |
+| [05_iterators_generators.py](examples/05_iterators_generators.py) | Builds an iterable class, flattens nested lists, and reads a file lazily | [12](#12-iterators-and-generators), [14](#14-useful-tools-from-itertools) |
+| [06_pipelines.py](examples/06_pipelines.py) | Turns a messy CSV into a sales report, in small steps | [12](#12-iterators-and-generators) to [15](#15-efficiency-in-loops) |
+| [07_async_iteration.py](examples/07_async_iteration.py) | Runs slow requests one at a time, all at once, and with a limit, using `asyncio` | Extra topic |
+| [08_numpy_arrays.py](examples/08_numpy_arrays.py) | Calculates daily revenue with loops, and then without them | [4](#4-iterating-through-arrays) |
+| [09_loop_efficiency.py](examples/09_loop_efficiency.py) | Measures the speed and memory of the techniques in this guide | [15](#15-efficiency-in-loops) |
+
+You need Python 3.12 or newer. Only example 08 requires NumPy. Example 09 also runs without it, but leaves out the NumPy measurements.
+
+```bash
+python -m pip install numpy
+
+python examples/01_lists_and_loops.py
+python examples/06_pipelines.py
+```
+
+To check that all the examples work on your computer, run the tests:
+
+```bash
+python -m unittest discover tests
+```
+
+---
+
+## 20. Summary
 
 1. **Iterables** are objects you can loop over. Lists, tuples, strings, and ranges are sequences, with positions and slicing. Sets, dictionaries, and generators are not.
 2. **Use `for item in items` by default.** Add `enumerate()` when you need the position, `zip()` to combine iterables, and `while` when you don't know how many rounds you need.
