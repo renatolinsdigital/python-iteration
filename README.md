@@ -1092,7 +1092,7 @@ config:
   flowchart:
     wrappingWidth: 1000
 ---
-flowchart LR
+flowchart TD
     accTitle: A generator pipeline
     accDescr: Lines move from the file through strip and the error filter to the loop, one line at a time.
     A["File<br/>any size"] -->|"one line"| B["strip"]
